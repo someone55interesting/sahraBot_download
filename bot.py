@@ -1,6 +1,6 @@
 import os
 import logging
-import requests
+import httpx
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
@@ -49,15 +49,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     # Запрос к твоему Cobalt API
     try:
-        response = requests.post(
-            COBALT_API_URL,
-            json={"url": url},
-            headers={"Accept": "application/json", "Content-Type": "application/json"},
-            timeout=30
-        )
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(COBALT_API_URL, json={"url": url}, headers={"Accept": "application/json"})
         response.raise_for_status()  # вызовет исключение при HTTP ошибках
         data = response.json()
-    except requests.exceptions.RequestException as e:
+    except httpx.HTTPError as e:
         logger.error(f"Ошибка запроса к Cobalt: {e}")
         await processing_msg.edit_text("⚠️ Не удалось связаться с сервисом скачивания. Попробуй позже.")
         return
